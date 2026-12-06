@@ -36,14 +36,36 @@ apt-get install -y "postgresql-17-vchord" || {
 }
 
 echo "==> [4/5] Avvio PostgreSQL..."
-# In proot non c'è systemd, avvia direttamente
+
+# Определяем установленную версию и каталог данных
+PG_VERSION=$(pg_lsclusters --no-header | awk 'NR==1 {print $1}')
+PG_CLUSTER=$(pg_lsclusters --no-header | awk 'NR==1 {print $2}')
+PG_DATA=$(pg_lsclusters --no-header | awk 'NR==1 {print $6}')
+
+if [ -z "$PG_VERSION" ] || [ -z "$PG_DATA" ]; then
+    echo "ERRORE: PostgreSQL cluster non trovato!"
+    pg_lsclusters
+    exit 1
+fi
+
+echo "PostgreSQL versione: $PG_VERSION"
+echo "Data directory: $PG_DATA"
+
+# Запускаем PostgreSQL
 su -s /bin/bash postgres -c \
-    "/usr/lib/postgresql/17/bin/pg_ctl \
-     -D /var/lib/postgresql/17/main \
-     -l /var/log/postgresql/proot_startup.log \
-     start" || true
+    "/usr/lib/postgresql/$PG_VERSION/bin/pg_ctl \
+    -D $PG_DATA \
+    -l /var/log/postgresql/proot_startup.log \
+    start"
 
 sleep 3
+
+# Проверяем доступность сервера
+pg_isready || {
+    echo "ERRORE: PostgreSQL non avviato!"
+    cat /var/log/postgresql/proot_startup.log
+    exit 1
+}
 
 echo "==> [5/5] Creazione database e utente Immich..."
 
