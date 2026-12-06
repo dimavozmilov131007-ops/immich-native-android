@@ -18,13 +18,15 @@ PG_VERSION=$(pg_lsclusters -h | awk '{print $1}' | head -1)
 echo "    PostgreSQL versione rilevata: $PG_VERSION"
 
 echo "==> [3/5] Installazione VectorChord..."
-# Aggiunge il repo VectorChord
-curl -fsSL https://packages.tensorchord.ai/key.gpg \
-    | gpg --dearmor -o /etc/apt/trusted.gpg.d/vectorchord.gpg
+# Добавление GPG-ключа
+mkdir -p /etc/apt/keyrings
 
-echo "deb [signed-by=/etc/apt/trusted.gpg.d/vectorchord.gpg] \
-https://packages.tensorchord.ai/apt/ bookworm main" \
-    > /etc/apt/sources.list.d/vectorchord.list
+curl -fsSL https://repo.pigsty.io/key \
+    | gpg --dearmor -o /etc/apt/keyrings/pigsty.gpg
+
+# Добавление репозитория
+echo "deb [signed-by=/etc/apt/keyrings/pigsty.gpg] https://repo.pigsty.io/apt/pgsql/bookworm bookworm main" \
+    > /etc/apt/sources.list.d/pigsty.list
 
 apt-get update
 apt-get install -y "postgresql-${PG_VERSION}-vchord" || {
