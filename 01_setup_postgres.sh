@@ -35,37 +35,39 @@ apt-get install -y "postgresql-17-vchord" || {
     USE_PGVECTOR=1
 }
 
+
 echo "==> [4/5] Avvio PostgreSQL..."
 
-# Определяем установленную версию и каталог данных
-PG_VERSION=$(pg_lsclusters --no-header | awk 'NR==1 {print $1}')
-PG_CLUSTER=$(pg_lsclusters --no-header | awk 'NR==1 {print $2}')
-PG_DATA=$(pg_lsclusters --no-header | awk 'NR==1 {print $6}')
+# Определяем установленную версию PostgreSQL
+PG_VERSION=$(ls /usr/lib/postgresql/ | sort -V | tail -n 1)
 
-if [ -z "$PG_VERSION" ] || [ -z "$PG_DATA" ]; then
-    echo "ERRORE: PostgreSQL cluster non trovato!"
-    pg_lsclusters
+if [ -z "$PG_VERSION" ]; then
+    echo "ERRORE: PostgreSQL non installato!"
     exit 1
 fi
 
 echo "PostgreSQL versione: $PG_VERSION"
-echo "Data directory: $PG_DATA"
+
+# Проверяем наличие кластера
+if ! pg_lsclusters --no-header | grep -q "^$PG_VERSION "; then
+    echo "Creazione cluster PostgreSQL..."
+    pg_createcluster "$PG_VERSION" main
+fi
 
 # Запускаем PostgreSQL
-su -s /bin/bash postgres -c \
-    "/usr/lib/postgresql/$PG_VERSION/bin/pg_ctl \
-    -D $PG_DATA \
-    -l /var/log/postgresql/proot_startup.log \
-    start"
+pg_ctlcluster "$PG_VERSION" main start
 
 sleep 3
 
-# Проверяем доступность сервера
-pg_isready || {
+# Проверяем подключение
+if ! pg_isready; then
     echo "ERRORE: PostgreSQL non avviato!"
-    cat /var/log/postgresql/proot_startup.log
+    pg_lsclusters
     exit 1
-}
+fi
+
+echo "PostgreSQL avviato correttamente!"
+
 
 echo "==> [5/5] Creazione database e utente Immich..."
 
