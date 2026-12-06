@@ -48,7 +48,7 @@ sleep 3
 echo "==> [5/5] Creazione database e utente Immich..."
 
 # Genera password casuale
-DB_PASSWORD=$(tr -dc 'A-Za-z0-9' < /dev/urandom | head -c 32)
+DB_PASSWORD=$(tr -dc 'A-Za-z0-9' < /dev/urandom | dd bs=32 count=1 2>/dev/null)
 
 su -s /bin/bash postgres -c "psql" <<SQL
 CREATE DATABASE immich;
