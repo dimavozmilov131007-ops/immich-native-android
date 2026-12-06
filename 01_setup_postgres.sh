@@ -36,9 +36,10 @@ apt-get install -y "postgresql-17-vchord" || {
 }
 
 
+
 echo "==> [4/5] Avvio PostgreSQL..."
 
-# Определяем установленную версию PostgreSQL
+# Определяем установленную версию
 PG_VERSION=$(ls /usr/lib/postgresql/ | sort -V | tail -n 1)
 
 if [ -z "$PG_VERSION" ]; then
@@ -47,6 +48,12 @@ if [ -z "$PG_VERSION" ]; then
 fi
 
 echo "PostgreSQL versione: $PG_VERSION"
+
+# Исправляем владельца каталогов PostgreSQL
+echo "Correzione permessi..."
+
+chown -R postgres:postgres /var/lib/postgresql
+chown -R postgres:postgres /var/log/postgresql
 
 # Проверяем наличие кластера
 if ! pg_lsclusters --no-header | grep -q "^$PG_VERSION "; then
@@ -59,10 +66,11 @@ pg_ctlcluster "$PG_VERSION" main start
 
 sleep 3
 
-# Проверяем подключение
+# Проверяем доступность
 if ! pg_isready; then
     echo "ERRORE: PostgreSQL non avviato!"
     pg_lsclusters
+    cat /var/log/postgresql/*.log
     exit 1
 fi
 
