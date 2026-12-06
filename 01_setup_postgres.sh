@@ -29,17 +29,17 @@ echo "deb [signed-by=/etc/apt/keyrings/pigsty.gpg] https://repo.pigsty.io/apt/pg
     > /etc/apt/sources.list.d/pigsty.list
 
 apt-get update
-apt-get install -y "postgresql-${PG_VERSION}-vchord" || {
-    echo "    ⚠ VectorChord non trovato per PG${PG_VERSION}, provo pgvector come fallback..."
-    apt-get install -y "postgresql-${PG_VERSION}-pgvector"
+apt-get install -y "postgresql-17-vchord" || {
+    echo "    ⚠ VectorChord non trovato per PG17, provo pgvector come fallback..."
+    apt-get install -y "postgresql-17-pgvector"
     USE_PGVECTOR=1
 }
 
 echo "==> [4/5] Avvio PostgreSQL..."
 # In proot non c'è systemd, avvia direttamente
 su -s /bin/bash postgres -c \
-    "/usr/lib/postgresql/${PG_VERSION}/bin/pg_ctl \
-     -D /var/lib/postgresql/${PG_VERSION}/main \
+    "/usr/lib/postgresql/17/bin/pg_ctl \
+     -D /var/lib/postgresql/17/main \
      -l /var/log/postgresql/proot_startup.log \
      start" || true
 
