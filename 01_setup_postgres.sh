@@ -11,7 +11,7 @@ echo "==> [1/5] Aggiornamento pacchetti..."
 apt-get update
 
 echo "==> [2/5] Installazione PostgreSQL 17..."
-apt-get install -y postgresql postgresql-contrib curl gnupg
+apt-get install -y postgresql postgresql-contrib curl gnupg openssl
 
 # Determina la versione PostgreSQL installata
 PG_VERSION=$(pg_lsclusters -h | awk '{print $1}' | head -1)
@@ -48,7 +48,7 @@ sleep 3
 echo "==> [5/5] Creazione database e utente Immich..."
 
 # Genera password casuale
-DB_PASSWORD=$(tr -dc 'A-Za-z0-9' < /dev/urandom | dd bs=32 count=1 2>/dev/null)
+DB_PASSWORD=$(openssl rand -hex 16)
 
 su -s /bin/bash postgres -c "psql" <<SQL
 CREATE DATABASE immich;
